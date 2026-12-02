@@ -154,6 +154,12 @@ class ActivityAggregateUpdaterConfigV2(override val config: Config) extends Base
     else
       Set("Program", "Curated Program", "Blended Program")
 
+  val certExcludedCourseCategories: Set[String] =
+    if (config.hasPath("activity.aggregate.cert.excluded.courseCategories"))
+      config.getStringList("activity.aggregate.cert.excluded.courseCategories").asScala.toSet
+    else
+      Set(caseStudy)
+
   val contentReadFields: String = if (config.hasPath("content.read.fields")) config.getString("content.read.fields") else
     "identifier,name,versionKey,parentCollections,primaryCategory,courseCategory,languageMapV1,leafNodes,language,milestones_v1,preliminaryAssessment"
 
