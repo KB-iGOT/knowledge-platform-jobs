@@ -516,7 +516,8 @@ trait CollectionPublisher extends ObjectReader with SyncMessagesGenerator with O
         case _ => property
       }
     })
-    val hierarchy: Map[String, AnyRef] = nodeMetadata ++ Map("children" -> children)
+    val normalizedChildren = normalizeHierarchyChildren(children)
+    val hierarchy: Map[String, AnyRef] = nodeMetadata ++ Map("children" -> normalizedChildren)
     val data = Map("hierarchy" -> hierarchy) ++ obj.extData.getOrElse(Map())
     val query: Insert = QueryBuilder.insertInto(readerConfig.keyspace, readerConfig.table)
     query.value(readerConfig.primaryKey.head, identifier)
@@ -540,6 +541,20 @@ trait CollectionPublisher extends ObjectReader with SyncMessagesGenerator with O
       throw new InvalidInputException(msg)
     }
     result
+  }
+
+  private def normalizeHierarchyChildren(children: List[Map[String, AnyRef]]): List[Map[String, AnyRef]] = {
+    children.map(child => {
+      val normalizedChild = child.get("sessionResources") match {
+        case Some(value: String) => child.updated("sessionResources", ScalaJsonUtil.deserialize[AnyRef](value))
+        case _ => child
+      }
+      child.get("children") match {
+        case Some(nestedChildren: List[_]) =>
+          normalizedChild + ("children" -> normalizeHierarchyChildren(nestedChildren.asInstanceOf[List[Map[String, AnyRef]]]))
+        case _ => normalizedChild
+      }
+    })
   }
 
   private def updateRootChildrenList(obj: ObjectData, nextLevelNodes: List[Map[String, AnyRef]]): ObjectData = {
