@@ -39,7 +39,10 @@ class CompositeSearchIndexerFunction(config: SearchIndexerConfig,
       val compositeObject = getCompositeIndexerObject(event)
       val result = processESMessage(compositeObject)(elasticUtil, defCache)
       result.trainingPlanEvents.foreach(context.output(config.trainingPlanEventOutTag, _))
-      result.aiCbpEvents.foreach(context.output(config.aiCbpEventOutTag, _))
+      result.aiCbpEvents.foreach(aiCbpEvent => {
+        logger.info(s"AI_CBP_EVENT_SEND | identifier: ${event.id} | topic: ${config.kafkaAiCbpTopic} | record: $aiCbpEvent")
+        context.output(config.aiCbpEventOutTag, aiCbpEvent)
+      })
       metrics.incCounter(config.successCompositeSearchEventCount)
     } catch {
       case ex: Throwable =>
