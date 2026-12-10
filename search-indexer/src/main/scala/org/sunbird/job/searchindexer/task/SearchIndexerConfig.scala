@@ -22,6 +22,8 @@ class SearchIndexerConfig(override val config: Config) extends BaseJobConfig(con
   val kafkaInputTopic: String = config.getString("kafka.input.topic")
   val kafkaErrorTopic: String = config.getString("kafka.error.topic")
   val kafkaTrainingPlanTopic: String = config.getString("kafka.output.trainingplan.topic")
+  // AI CBP course ingestion events (PUBLISHED / UPDATED / RETIRED)
+  val kafkaAiCbpTopic: String = if (config.hasPath("kafka.output.aicbp.topic")) config.getString("kafka.output.aicbp.topic") else s"$jobEnv.aicbp.content.events"
 
   // Parallelism
   val eventRouterParallelism: Int = config.getInt("task.router.parallelism")
@@ -52,6 +54,7 @@ class SearchIndexerConfig(override val config: Config) extends BaseJobConfig(con
   val dialCodeMetricOutTag: OutputTag[Event] = OutputTag[Event]("dialcode-metric")
   val failedEventOutTag: OutputTag[String] = OutputTag[String]("failed-event")
   val trainingPlanEventOutTag: OutputTag[String] = OutputTag[String]("training-plan-event")
+  val aiCbpEventOutTag: OutputTag[String] = OutputTag[String]("aicbp-content-event")
 
   // ES Configs
   val esConnectionInfo = config.getString("es.basePath")
@@ -72,4 +75,7 @@ class SearchIndexerConfig(override val config: Config) extends BaseJobConfig(con
   val definitionCacheExpiry: Int = if (config.hasPath("schema.definition_cache.expiry")) config.getInt("schema.definition_cache.expiry") else 14400
   val restrictObjectTypes: util.List[String] = if(config.hasPath("restrict.objectTypes")) config.getStringList("restrict.objectTypes") else new util.ArrayList[String]
   val ignoredFields: List[String] = if (config.hasPath("ignored.fields")) config.getStringList("ignored.fields").asScala.toList else List("responseDeclaration", "body")
+
+  // primaryCategory values for which AI CBP events are produced (case-insensitive)
+  val aiCbpPrimaryCategories: List[String] = if (config.hasPath("aicbp.primaryCategories")) config.getStringList("aicbp.primaryCategories").asScala.toList else List("Course")
 }

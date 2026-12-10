@@ -26,6 +26,7 @@ class TransactionEventRouter(config: SearchIndexerConfig)
 
   override def processElement(event: Event, context: KeyedProcessFunction[String, Event, String]#Context, metrics: Metrics): Unit = {
     metrics.incCounter(config.totalEventsCount)
+    // logger.info(s"SEARCH_INDEXER_EVENT | identifier: ${event.id} | objectType: ${event.objectType} | nodeType: ${event.nodeType} | operationType: ${event.operationType} | partition: ${event.partition} | offset: ${event.offset} | event: ${event.getJson()}")
     if (event.validEvent(config.restrictObjectTypes)) {
       event.nodeType match {
         case "SET" | "DATA_NODE" => context.output(config.compositeSearchDataOutTag, event)
