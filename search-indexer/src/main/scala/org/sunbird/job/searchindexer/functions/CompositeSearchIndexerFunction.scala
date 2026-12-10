@@ -37,8 +37,9 @@ class CompositeSearchIndexerFunction(config: SearchIndexerConfig,
     metrics.incCounter(config.compositeSearchEventCount)
     try {
       val compositeObject = getCompositeIndexerObject(event)
-      val trainingPlanEvents = processESMessage(compositeObject)(elasticUtil, defCache)
-      trainingPlanEvents.foreach(context.output(config.trainingPlanEventOutTag, _))
+      val result = processESMessage(compositeObject)(elasticUtil, defCache)
+      result.trainingPlanEvents.foreach(context.output(config.trainingPlanEventOutTag, _))
+      result.aiCbpEvents.foreach(context.output(config.aiCbpEventOutTag, _))
       metrics.incCounter(config.successCompositeSearchEventCount)
     } catch {
       case ex: Throwable =>
