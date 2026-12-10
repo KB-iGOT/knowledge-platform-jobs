@@ -447,6 +447,7 @@ search-indexer:
       error.topic = "{{ env_name }}.learning.events.failed"
       output.trainingplan.topic = "{{ env_name }}.trainingplan.ca.events"
       groupId = "{{ env_name }}-search-indexer-group"
+      output.aicbp.topic = "{{ env_name }}.sunbird.aicbp.content.events"
     }
     task {
       consumer.parallelism = {{ search_indexer_consumer_parallelism }}
