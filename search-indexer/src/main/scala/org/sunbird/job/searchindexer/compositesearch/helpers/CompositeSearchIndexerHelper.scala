@@ -111,7 +111,7 @@ trait CompositeSearchIndexerHelper {
         val indexDocument = getIndexDocument(message, false, definition, nestedFields, ignoredFields)(esUtil)
         val jsonIndexDocument = ScalaJsonUtil.serialize(indexDocument)
         upsertDocument(identifier, jsonIndexDocument)(esUtil)
-        CompositeSearchResult(aiCbpEvents = getAiCbpEvents(identifier, indexDocument, message, aiCbpPrimaryCategories))
+        CompositeSearchResult()
       case "UPDATE" =>
         val indexDocument = getIndexDocument(message, true, definition, nestedFields, ignoredFields)(esUtil)
         val jsonIndexDocument = ScalaJsonUtil.serialize(indexDocument)
@@ -134,8 +134,9 @@ trait CompositeSearchIndexerHelper {
    * Builds the AI CBP event for a content of a configured primaryCategory (e.g. Course), based on the
    * status change in the graph event and the merged ES document:
    *  - PUBLISHED: status changed to Live from any other status (first publish).
-   *  - RETIRED:   status changed to Retired.
-   *  - UPDATED:   no status change, content is Live and some property or relation changed (incl. republish).
+   *  - RETIRED:   status changed from Live to Retired.
+   *  - UPDATED:   content is Live (status unchanged or Live to Live) and some property other than versionKey,
+   *               or a relation, changed (incl. republish).
    * Image nodes (.img) are skipped: edits on them reach the Live node only when republished.
    */
   def getAiCbpEvents(identifier: String, indexDocument: Map[String, AnyRef], message: Map[String, Any], primaryCategories: List[String]): List[String] = {
@@ -154,12 +155,12 @@ trait CompositeSearchIndexerHelper {
         val statusChange = change.asInstanceOf[Map[String, AnyRef]]
         val oldStatus = stringValue(statusChange.getOrElse("ov", null))
         val newStatus = stringValue(statusChange.getOrElse("nv", null))
-        if (StringUtils.equalsIgnoreCase("Retired", newStatus)) Some("RETIRED")
+        if (StringUtils.equalsIgnoreCase("Retired", newStatus) && StringUtils.equalsIgnoreCase("Live", oldStatus)) Some("RETIRED")
         else if (StringUtils.equalsIgnoreCase("Live", newStatus) && !StringUtils.equalsIgnoreCase("Live", oldStatus)) Some("PUBLISHED")
         else if (StringUtils.equalsIgnoreCase("Live", newStatus)) Some("UPDATED")
         else None
       case _ =>
-        if (StringUtils.equalsIgnoreCase("Live", documentStatus) && (properties.nonEmpty || relationsChanged)) Some("UPDATED")
+        if (StringUtils.equalsIgnoreCase("Live", documentStatus) && ((properties.keySet - "versionKey").nonEmpty || relationsChanged)) Some("UPDATED")
         else None
     }
 
@@ -171,6 +172,8 @@ trait CompositeSearchIndexerHelper {
         "primaryCategory" -> primaryCategory,
         "courseCategory" -> indexDocument.getOrElse("courseCategory", null),
         "contentType" -> indexDocument.getOrElse("contentType", null),
+        "status" -> documentStatus,
+        "versionKey" -> indexDocument.getOrElse("versionKey", null),
         "transactionData" -> Map("properties" -> properties)
       ))
       logger.info(s"AI CBP event $opType for identifier: $identifier, primaryCategory: $primaryCategory")

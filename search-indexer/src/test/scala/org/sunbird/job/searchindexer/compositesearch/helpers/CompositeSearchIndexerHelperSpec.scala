@@ -98,4 +98,18 @@ class CompositeSearchIndexerHelperSpec extends BaseTestSpec {
     aiCbpEvent("do_12345", courseDoc + ("primaryCategory" -> "Program"), Map("status" -> Map("ov" -> "Processing", "nv" -> "Live"))) shouldBe None
     aiCbpEvent("do_12345.img", courseDoc, Map("status" -> Map("ov" -> "Live", "nv" -> "Retired"))) shouldBe None
   }
+
+  it should "carry the latest status and versionKey from the merged document" in {
+    val event = aiCbpEvent("do_12345", courseDoc + ("versionKey" -> "1700000005000"), Map("description" -> Map("ov" -> "old", "nv" -> "new")))
+    event.get("status") shouldBe "Live"
+    event.get("versionKey") shouldBe "1700000005000"
+  }
+
+  it should "not emit RETIRED unless the Course was Live" in {
+    aiCbpEvent("do_12345", courseDoc + ("status" -> "Retired"), Map("status" -> Map("ov" -> "Draft", "nv" -> "Retired"))) shouldBe None
+  }
+
+  it should "not emit UPDATED when only versionKey changed" in {
+    aiCbpEvent("do_12345", courseDoc, Map("versionKey" -> Map("ov" -> "1700000000000", "nv" -> "1700000005000"))) shouldBe None
+  }
 }
