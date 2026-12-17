@@ -1,6 +1,7 @@
 package org.sunbird.job.searchindexer.compositesearch.helpers
 
 import org.scalatest.DoNotDiscover
+import org.sunbird.job.util.ScalaJsonUtil
 import org.sunbird.spec.BaseTestSpec
 
 @DoNotDiscover
@@ -61,5 +62,40 @@ class CompositeSearchIndexerHelperSpec extends BaseTestSpec {
     ev should include (identifier)
   }
 
-}
+  private val courseDoc: Map[String, AnyRef] = Map("primaryCategory" -> "Course", "courseCategory" -> "Course", "contentType" -> "Course", "status" -> "Live")
 
+  private def aiCbpMessage(properties: Map[String, Any]): Map[String, Any] =
+    Map("objectType" -> "Content", "transactionData" -> Map("properties" -> properties))
+
+  private def aiCbpEvent(identifier: String, doc: Map[String, AnyRef], properties: Map[String, Any]): Option[Map[String, AnyRef]] =
+    TestHelper.getAiCbpEvents(identifier, doc, aiCbpMessage(properties), List("Course"))
+      .headOption.map(ScalaJsonUtil.deserialize[Map[String, AnyRef]](_))
+
+  "getAiCbpEvents" should "emit PUBLISHED when a Course moves to Live" in {
+    val event = aiCbpEvent("do_12345", courseDoc, Map("status" -> Map("ov" -> "Processing", "nv" -> "Live"), "versionKey" -> Map("ov" -> "1700000000000", "nv" -> "1700000005000")))
+    event.get("operationType") shouldBe "PUBLISHED"
+    event.get("identifier") shouldBe "do_12345"
+    event.get("objectType") shouldBe "Content"
+    event.get("primaryCategory") shouldBe "Course"
+    event.get("courseCategory") shouldBe "Course"
+    event.get("contentType") shouldBe "Course"
+    val status = event.get("transactionData").asInstanceOf[Map[String, AnyRef]]("properties").asInstanceOf[Map[String, AnyRef]]("status").asInstanceOf[Map[String, AnyRef]]
+    status("ov") shouldBe "Processing"
+    status("nv") shouldBe "Live"
+  }
+
+  it should "emit RETIRED when a Course moves to Retired" in {
+    aiCbpEvent("do_12345", courseDoc + ("status" -> "Retired"), Map("status" -> Map("ov" -> "Live", "nv" -> "Retired"))).get("operationType") shouldBe "RETIRED"
+  }
+
+  it should "emit UPDATED for a property change on a Live Course without a status change" in {
+    aiCbpEvent("do_12345", courseDoc, Map("description" -> Map("ov" -> "old", "nv" -> "new"))).get("operationType") shouldBe "UPDATED"
+  }
+
+  it should "not emit for Draft changes, other categories or image nodes" in {
+    aiCbpEvent("do_12345", courseDoc + ("status" -> "Draft"), Map("description" -> Map("ov" -> "old", "nv" -> "new"))) shouldBe None
+    aiCbpEvent("do_12345", courseDoc, Map("status" -> Map("ov" -> "Draft", "nv" -> "Review"))) shouldBe None
+    aiCbpEvent("do_12345", courseDoc + ("primaryCategory" -> "Program"), Map("status" -> Map("ov" -> "Processing", "nv" -> "Live"))) shouldBe None
+    aiCbpEvent("do_12345.img", courseDoc, Map("status" -> Map("ov" -> "Live", "nv" -> "Retired"))) shouldBe None
+  }
+}

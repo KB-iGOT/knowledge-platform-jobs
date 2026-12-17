@@ -3,7 +3,7 @@ package org.sunbird.job.searchindexer.compositesearch.helpers
 import org.apache.commons.lang3.StringUtils
 import org.slf4j.LoggerFactory
 import org.sunbird.job.domain.`object`.{DefinitionCache, ObjectDefinition}
-import org.sunbird.job.searchindexer.models.CompositeIndexer
+import org.sunbird.job.searchindexer.models.{CompositeIndexer, CompositeSearchResult}
 import org.sunbird.job.util.{ElasticSearchUtil, ScalaJsonUtil}
 
 import scala.collection.JavaConverters._
@@ -91,18 +91,19 @@ trait CompositeSearchIndexerHelper {
   }
 
   /**
-   * Processes the event against ES and returns the training plan events (serialized JSON) to be published to Kafka.
-   * Non-empty only for UPDATE of a "Comprehensive Assessment" whose trainingPlan_v2 changed.
+   * Processes the event against ES and returns the events (serialized JSON) to be published to Kafka:
+   *  - training plan events: only for UPDATE of a "Comprehensive Assessment" whose trainingPlan_v2 changed.
+   *  - AI CBP events: PUBLISHED / UPDATED / RETIRED for the configured primaryCategories.
    */
-  def processESMessage(compositeObject: CompositeIndexer)(esUtil: ElasticSearchUtil, defCache: DefinitionCache): List[String] = {
+  def processESMessage(compositeObject: CompositeIndexer)(esUtil: ElasticSearchUtil, defCache: DefinitionCache): CompositeSearchResult = {
     val definition = defCache.getDefinition(compositeObject.objectType, compositeObject.getVersionAsString(), compositeObject.getDefinitionBasePath())
 
     val compositeMap = compositeObject.message.asScala.toMap
-    upsertDocument(compositeObject.identifier, compositeMap, definition, compositeObject.getNestedFields(), compositeObject.getIgnoredFields())(esUtil)
+    upsertDocument(compositeObject.identifier, compositeMap, definition, compositeObject.getNestedFields(), compositeObject.getIgnoredFields(), compositeObject.getAiCbpPrimaryCategories())(esUtil)
   }
 
 
-  private def upsertDocument(identifier: String, message: Map[String, Any], definition: ObjectDefinition, nestedFields: List[String], ignoredFields: List[String])(esUtil: ElasticSearchUtil): List[String] = {
+  private def upsertDocument(identifier: String, message: Map[String, Any], definition: ObjectDefinition, nestedFields: List[String], ignoredFields: List[String], aiCbpPrimaryCategories: List[String])(esUtil: ElasticSearchUtil): CompositeSearchResult = {
     val operationType = message.getOrElse("operationType", "").asInstanceOf[String]
     logger.debug("The message is" + ScalaJsonUtil.serialize(message))
     operationType match {
@@ -110,24 +111,74 @@ trait CompositeSearchIndexerHelper {
         val indexDocument = getIndexDocument(message, false, definition, nestedFields, ignoredFields)(esUtil)
         val jsonIndexDocument = ScalaJsonUtil.serialize(indexDocument)
         upsertDocument(identifier, jsonIndexDocument)(esUtil)
-        List()
+        CompositeSearchResult(aiCbpEvents = getAiCbpEvents(identifier, indexDocument, message, aiCbpPrimaryCategories))
       case "UPDATE" =>
         val indexDocument = getIndexDocument(message, true, definition, nestedFields, ignoredFields)(esUtil)
         val jsonIndexDocument = ScalaJsonUtil.serialize(indexDocument)
         upsertDocument(identifier, jsonIndexDocument)(esUtil)
-        getTrainingPlanEvents(identifier, indexDocument, message)
+        CompositeSearchResult(getTrainingPlanEvents(identifier, indexDocument, message), getAiCbpEvents(identifier, indexDocument, message, aiCbpPrimaryCategories))
       case "DELETE" =>
         val id = message.getOrElse("nodeUniqueId", "").asInstanceOf[String]
         val indexDocument = getIndexDocument(id)(esUtil)
         val visibility = indexDocument.getOrElse("visibility", "").asInstanceOf[String]
         if (StringUtils.equalsIgnoreCase("Parent", visibility)) logger.info(s"Not deleting the document (visibility: Parent) with ID: $id")
         else esUtil.deleteDocument(identifier)
-        List()
+        CompositeSearchResult()
       case _ =>
         logger.info(s"Unknown Operation Type : $operationType for the identifier: $identifier.")
-        List()
+        CompositeSearchResult()
     }
   }
+
+  /**
+   * Builds the AI CBP event for a content of a configured primaryCategory (e.g. Course), based on the
+   * status change in the graph event and the merged ES document:
+   *  - PUBLISHED: status changed to Live from any other status (first publish).
+   *  - RETIRED:   status changed to Retired.
+   *  - UPDATED:   no status change, content is Live and some property or relation changed (incl. republish).
+   * Image nodes (.img) are skipped: edits on them reach the Live node only when republished.
+   */
+  def getAiCbpEvents(identifier: String, indexDocument: Map[String, AnyRef], message: Map[String, Any], primaryCategories: List[String]): List[String] = {
+    if (identifier == null || identifier.toLowerCase.endsWith(".img")) return List()
+    val primaryCategory = stringValue(indexDocument.getOrElse("primaryCategory", null))
+    if (!primaryCategories.exists(StringUtils.equalsIgnoreCase(_, primaryCategory))) return List()
+
+    val transactionData = message.getOrElse("transactionData", Map[String, Any]()).asInstanceOf[Map[String, Any]]
+    val properties = transactionData.getOrElse("properties", Map[String, AnyRef]()).asInstanceOf[Map[String, AnyRef]]
+    val relationsChanged = transactionData.getOrElse("addedRelations", List()).asInstanceOf[List[AnyRef]].nonEmpty ||
+      transactionData.getOrElse("removedRelations", List()).asInstanceOf[List[AnyRef]].nonEmpty
+    val documentStatus = stringValue(indexDocument.getOrElse("status", null))
+
+    val operationType: Option[String] = properties.get("status") match {
+      case Some(change: Map[_, _]) =>
+        val statusChange = change.asInstanceOf[Map[String, AnyRef]]
+        val oldStatus = stringValue(statusChange.getOrElse("ov", null))
+        val newStatus = stringValue(statusChange.getOrElse("nv", null))
+        if (StringUtils.equalsIgnoreCase("Retired", newStatus)) Some("RETIRED")
+        else if (StringUtils.equalsIgnoreCase("Live", newStatus) && !StringUtils.equalsIgnoreCase("Live", oldStatus)) Some("PUBLISHED")
+        else if (StringUtils.equalsIgnoreCase("Live", newStatus)) Some("UPDATED")
+        else None
+      case _ =>
+        if (StringUtils.equalsIgnoreCase("Live", documentStatus) && (properties.nonEmpty || relationsChanged)) Some("UPDATED")
+        else None
+    }
+
+    operationType.map(opType => {
+      val event = ScalaJsonUtil.serialize(Map(
+        "identifier" -> identifier,
+        "operationType" -> opType,
+        "objectType" -> message.getOrElse("objectType", indexDocument.getOrElse("objectType", null)),
+        "primaryCategory" -> primaryCategory,
+        "courseCategory" -> indexDocument.getOrElse("courseCategory", null),
+        "contentType" -> indexDocument.getOrElse("contentType", null),
+        "transactionData" -> Map("properties" -> properties)
+      ))
+      logger.info(s"AI CBP event $opType for identifier: $identifier, primaryCategory: $primaryCategory")
+      event
+    }).toList
+  }
+
+  private def stringValue(value: Any): String = if (value == null) null else value.toString
 
   /**
    * For a "Comprehensive Assessment" whose event carries a trainingPlan_v2 change, builds the
