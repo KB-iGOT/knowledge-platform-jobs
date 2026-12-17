@@ -295,6 +295,7 @@ activity-aggregate-updater-v2:
       collection.status.cache.expiry = {{ activity_agg_v2_collection_status_cache_expiry_time }}
       course.cache.expiry = 28800
       course.in.memory.cache.expiry = 28800000
+      aggregate.cert.excluded.courseCategories = ["Case Study"]
     }
     service {
       content.basePath = "{{ kp_content_service_base_url }}"
