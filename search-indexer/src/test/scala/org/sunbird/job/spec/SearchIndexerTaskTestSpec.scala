@@ -340,6 +340,7 @@ class SearchIndexerTaskTestSpec extends BaseTestSpec {
     when(mockKafkaUtil.kafkaJobRequestSource[Event](jobConfig.kafkaInputTopic)).thenReturn(new CompositeSearchEventSource(List[String](EventFixture.DATA_NODE_CREATE)))
     when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaErrorTopic)).thenReturn(new CompositeSearchFailedEventSink)
     when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaTrainingPlanTopic)).thenReturn(new TrainingPlanEventSink)
+    when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaAiCbpTopic)).thenReturn(new AiCbpEventSink)
     new SearchIndexerStreamTask(jobConfig, mockKafkaUtil).process()
 
     val elasticUtil = new ElasticSearchUtil(jobConfig.esConnectionInfo, jobConfig.compositeSearchIndex, jobConfig.compositeSearchIndexType)
@@ -356,6 +357,7 @@ class SearchIndexerTaskTestSpec extends BaseTestSpec {
     when(mockKafkaUtil.kafkaJobRequestSource[Event](jobConfig.kafkaInputTopic)).thenReturn(new CompositeSearchEventSource(List[String](EventFixture.DATA_NODE_UPDATE)))
     when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaErrorTopic)).thenReturn(new CompositeSearchFailedEventSink)
     when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaTrainingPlanTopic)).thenReturn(new TrainingPlanEventSink)
+    when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaAiCbpTopic)).thenReturn(new AiCbpEventSink)
     new SearchIndexerStreamTask(jobConfig, mockKafkaUtil).process()
 
     val elasticUtil = new ElasticSearchUtil(jobConfig.esConnectionInfo, jobConfig.compositeSearchIndex, jobConfig.compositeSearchIndexType)
@@ -374,6 +376,7 @@ class SearchIndexerTaskTestSpec extends BaseTestSpec {
     when(mockKafkaUtil.kafkaJobRequestSource[Event](jobConfig.kafkaInputTopic)).thenReturn(new CompositeSearchEventSource(List[String](EventFixture.DATA_NODE_CREATE, EventFixture.DATA_NODE_DELETE)))
     when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaErrorTopic)).thenReturn(new CompositeSearchFailedEventSink)
     when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaTrainingPlanTopic)).thenReturn(new TrainingPlanEventSink)
+    when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaAiCbpTopic)).thenReturn(new AiCbpEventSink)
     new SearchIndexerStreamTask(jobConfig, mockKafkaUtil).process()
 
     val elasticUtil = new ElasticSearchUtil(jobConfig.esConnectionInfo, jobConfig.compositeSearchIndex, jobConfig.compositeSearchIndexType)
@@ -390,6 +393,7 @@ class SearchIndexerTaskTestSpec extends BaseTestSpec {
     when(mockKafkaUtil.kafkaJobRequestSource[Event](jobConfig.kafkaInputTopic)).thenReturn(new CompositeSearchEventSource(List[String](EventFixture.DATA_NODE_UNKNOWN)))
     when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaErrorTopic)).thenReturn(new CompositeSearchFailedEventSink)
     when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaTrainingPlanTopic)).thenReturn(new TrainingPlanEventSink)
+    when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaAiCbpTopic)).thenReturn(new AiCbpEventSink)
     new SearchIndexerStreamTask(jobConfig, mockKafkaUtil).process()
 
     val elasticUtil = new ElasticSearchUtil(jobConfig.esConnectionInfo, jobConfig.compositeSearchIndex, jobConfig.compositeSearchIndexType)
@@ -401,6 +405,7 @@ class SearchIndexerTaskTestSpec extends BaseTestSpec {
     when(mockKafkaUtil.kafkaJobRequestSource[Event](jobConfig.kafkaInputTopic)).thenReturn(new CompositeSearchEventSource(List[String](EventFixture.DIALCODE_EXTERNAL_CREATE)))
     when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaErrorTopic)).thenReturn(new CompositeSearchFailedEventSink)
     when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaTrainingPlanTopic)).thenReturn(new TrainingPlanEventSink)
+    when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaAiCbpTopic)).thenReturn(new AiCbpEventSink)
     new SearchIndexerStreamTask(jobConfig, mockKafkaUtil).process()
 
     val elasticUtil = new ElasticSearchUtil(jobConfig.esConnectionInfo, jobConfig.dialcodeExternalIndex, jobConfig.dialcodeExternalIndexType)
@@ -417,6 +422,7 @@ class SearchIndexerTaskTestSpec extends BaseTestSpec {
     when(mockKafkaUtil.kafkaJobRequestSource[Event](jobConfig.kafkaInputTopic)).thenReturn(new CompositeSearchEventSource(List[String](EventFixture.DIALCODE_EXTERNAL_UPDATE)))
     when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaErrorTopic)).thenReturn(new CompositeSearchFailedEventSink)
     when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaTrainingPlanTopic)).thenReturn(new TrainingPlanEventSink)
+    when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaAiCbpTopic)).thenReturn(new AiCbpEventSink)
     new SearchIndexerStreamTask(jobConfig, mockKafkaUtil).process()
 
     val elasticUtil = new ElasticSearchUtil(jobConfig.esConnectionInfo, jobConfig.dialcodeExternalIndex, jobConfig.dialcodeExternalIndexType)
@@ -435,6 +441,7 @@ class SearchIndexerTaskTestSpec extends BaseTestSpec {
     when(mockKafkaUtil.kafkaJobRequestSource[Event](jobConfig.kafkaInputTopic)).thenReturn(new CompositeSearchEventSource(List[String](EventFixture.DIALCODE_EXTERNAL_CREATE, EventFixture.DIALCODE_EXTERNAL_DELETE)))
     when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaErrorTopic)).thenReturn(new CompositeSearchFailedEventSink)
     when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaTrainingPlanTopic)).thenReturn(new TrainingPlanEventSink)
+    when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaAiCbpTopic)).thenReturn(new AiCbpEventSink)
     new SearchIndexerStreamTask(jobConfig, mockKafkaUtil).process()
 
     val elasticUtil = new ElasticSearchUtil(jobConfig.esConnectionInfo, jobConfig.dialcodeExternalIndex, jobConfig.dialcodeExternalIndexType)
@@ -451,6 +458,7 @@ class SearchIndexerTaskTestSpec extends BaseTestSpec {
     when(mockKafkaUtil.kafkaJobRequestSource[Event](jobConfig.kafkaInputTopic)).thenReturn(new CompositeSearchEventSource(List[String](EventFixture.DIALCODE_EXTERNAL_UNKNOWN)))
     when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaErrorTopic)).thenReturn(new CompositeSearchFailedEventSink)
     when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaTrainingPlanTopic)).thenReturn(new TrainingPlanEventSink)
+    when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaAiCbpTopic)).thenReturn(new AiCbpEventSink)
     new SearchIndexerStreamTask(jobConfig, mockKafkaUtil).process()
 
     val elasticUtil = new ElasticSearchUtil(jobConfig.esConnectionInfo, jobConfig.dialcodeExternalIndex, jobConfig.dialcodeExternalIndexType)
@@ -462,6 +470,7 @@ class SearchIndexerTaskTestSpec extends BaseTestSpec {
     when(mockKafkaUtil.kafkaJobRequestSource[Event](jobConfig.kafkaInputTopic)).thenReturn(new CompositeSearchEventSource(List[String](EventFixture.DIALCODE_METRIC_CREATE)))
     when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaErrorTopic)).thenReturn(new CompositeSearchFailedEventSink)
     when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaTrainingPlanTopic)).thenReturn(new TrainingPlanEventSink)
+    when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaAiCbpTopic)).thenReturn(new AiCbpEventSink)
     new SearchIndexerStreamTask(jobConfig, mockKafkaUtil).process()
 
     val elasticUtil = new ElasticSearchUtil(jobConfig.esConnectionInfo, jobConfig.dialcodeMetricIndex, jobConfig.dialcodeMetricIndexType)
@@ -478,6 +487,7 @@ class SearchIndexerTaskTestSpec extends BaseTestSpec {
     when(mockKafkaUtil.kafkaJobRequestSource[Event](jobConfig.kafkaInputTopic)).thenReturn(new CompositeSearchEventSource(List[String](EventFixture.DIALCODE_METRIC_UPDATE)))
     when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaErrorTopic)).thenReturn(new CompositeSearchFailedEventSink)
     when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaTrainingPlanTopic)).thenReturn(new TrainingPlanEventSink)
+    when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaAiCbpTopic)).thenReturn(new AiCbpEventSink)
     new SearchIndexerStreamTask(jobConfig, mockKafkaUtil).process()
 
     val elasticUtil = new ElasticSearchUtil(jobConfig.esConnectionInfo, jobConfig.dialcodeMetricIndex, jobConfig.dialcodeMetricIndexType)
@@ -496,6 +506,7 @@ class SearchIndexerTaskTestSpec extends BaseTestSpec {
     when(mockKafkaUtil.kafkaJobRequestSource[Event](jobConfig.kafkaInputTopic)).thenReturn(new CompositeSearchEventSource(List[String](EventFixture.DIALCODE_METRIC_CREATE, EventFixture.DIALCODE_METRIC_DELETE)))
     when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaErrorTopic)).thenReturn(new CompositeSearchFailedEventSink)
     when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaTrainingPlanTopic)).thenReturn(new TrainingPlanEventSink)
+    when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaAiCbpTopic)).thenReturn(new AiCbpEventSink)
     new SearchIndexerStreamTask(jobConfig, mockKafkaUtil).process()
 
     val elasticUtil = new ElasticSearchUtil(jobConfig.esConnectionInfo, jobConfig.dialcodeMetricIndex, jobConfig.dialcodeMetricIndexType)
@@ -511,6 +522,7 @@ class SearchIndexerTaskTestSpec extends BaseTestSpec {
     when(mockKafkaUtil.kafkaJobRequestSource[Event](jobConfig.kafkaInputTopic)).thenReturn(new CompositeSearchEventSource(List[String](EventFixture.DIALCODE_METRIC_UNKNOWN)))
     when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaErrorTopic)).thenReturn(new CompositeSearchFailedEventSink)
     when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaTrainingPlanTopic)).thenReturn(new TrainingPlanEventSink)
+    when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaAiCbpTopic)).thenReturn(new AiCbpEventSink)
     new SearchIndexerStreamTask(jobConfig, mockKafkaUtil).process()
     val elasticUtil = new ElasticSearchUtil(jobConfig.esConnectionInfo, jobConfig.dialcodeMetricIndex, jobConfig.dialcodeMetricIndexType)
     val data = elasticUtil.getDocumentAsString("QR1234")
@@ -521,6 +533,7 @@ class SearchIndexerTaskTestSpec extends BaseTestSpec {
     when(mockKafkaUtil.kafkaJobRequestSource[Event](jobConfig.kafkaInputTopic)).thenReturn(new CompositeSearchEventSource(List[String](EventFixture.UNKNOWN_NODE_TYPE)))
     when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaErrorTopic)).thenReturn(new CompositeSearchFailedEventSink)
     when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaTrainingPlanTopic)).thenReturn(new TrainingPlanEventSink)
+    when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaAiCbpTopic)).thenReturn(new AiCbpEventSink)
     new SearchIndexerStreamTask(jobConfig, mockKafkaUtil).process()
     BaseMetricsReporter.gaugeMetrics(s"${jobConfig.jobName}.${jobConfig.totalEventsCount}").getValue() should be(1)
     BaseMetricsReporter.gaugeMetrics(s"${jobConfig.jobName}.${jobConfig.skippedEventCount}").getValue() should be(1)
@@ -530,6 +543,7 @@ class SearchIndexerTaskTestSpec extends BaseTestSpec {
     when(mockKafkaUtil.kafkaJobRequestSource[Event](jobConfig.kafkaInputTopic)).thenReturn(new CompositeSearchEventSource(List[String](EventFixture.INDEX_FALSE)))
     when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaErrorTopic)).thenReturn(new CompositeSearchFailedEventSink)
     when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaTrainingPlanTopic)).thenReturn(new TrainingPlanEventSink)
+    when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaAiCbpTopic)).thenReturn(new AiCbpEventSink)
     new SearchIndexerStreamTask(jobConfig, mockKafkaUtil).process()
     BaseMetricsReporter.gaugeMetrics(s"${jobConfig.jobName}.${jobConfig.totalEventsCount}").getValue() should be(1)
     BaseMetricsReporter.gaugeMetrics(s"${jobConfig.jobName}.${jobConfig.skippedEventCount}").getValue() should be(1)
@@ -540,6 +554,7 @@ class SearchIndexerTaskTestSpec extends BaseTestSpec {
     when(mockKafkaUtil.kafkaJobRequestSource[Event](jobConfig.kafkaInputTopic)).thenReturn(new CompositeSearchEventSource(List[String](EventFixture.DATA_NODE_FAILED)))
     when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaErrorTopic)).thenReturn(new CompositeSearchFailedEventSink)
     when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaTrainingPlanTopic)).thenReturn(new TrainingPlanEventSink)
+    when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaAiCbpTopic)).thenReturn(new AiCbpEventSink)
     intercept[Exception] {
       new SearchIndexerStreamTask(jobConfig, mockKafkaUtil).process()
     }
@@ -549,6 +564,7 @@ class SearchIndexerTaskTestSpec extends BaseTestSpec {
   "Search Indexer" should " ignore the event with restricted ObjectTypes " in {
     when(mockKafkaUtil.kafkaJobRequestSource[Event](jobConfig.kafkaInputTopic)).thenReturn(new CompositeSearchEventSource(List[String](EventFixture.DATA_NODE_IGNORE)))
     when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaTrainingPlanTopic)).thenReturn(new TrainingPlanEventSink)
+    when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaAiCbpTopic)).thenReturn(new AiCbpEventSink)
     new SearchIndexerStreamTask(jobConfig, mockKafkaUtil).process()
 
     BaseMetricsReporter.gaugeMetrics(s"${jobConfig.jobName}.${jobConfig.totalEventsCount}").getValue() should be(1)
@@ -609,6 +625,7 @@ class SearchIndexerTaskTestSpec extends BaseTestSpec {
     when(mockKafkaUtil.kafkaJobRequestSource[Event](jobConfig.kafkaInputTopic)).thenReturn(new CompositeSearchEventSource(List[String](EventFixture.CA_CREATE, EventFixture.CA_UPDATE_TRAINING_PLAN_ADD)))
     when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaErrorTopic)).thenReturn(new CompositeSearchFailedEventSink)
     when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaTrainingPlanTopic)).thenReturn(new TrainingPlanEventSink)
+    when(mockKafkaUtil.kafkaStringSink(jobConfig.kafkaAiCbpTopic)).thenReturn(new AiCbpEventSink)
     new SearchIndexerStreamTask(jobConfig, mockKafkaUtil).process()
 
     TrainingPlanEventSink.values.size() should be(1)
@@ -673,5 +690,18 @@ class TrainingPlanEventSink extends SinkFunction[String] {
 }
 
 object TrainingPlanEventSink {
+  val values: util.List[String] = new util.ArrayList()
+}
+
+class AiCbpEventSink extends SinkFunction[String] {
+
+  override def invoke(value: String): Unit = {
+    synchronized {
+      AiCbpEventSink.values.add(value)
+    }
+  }
+}
+
+object AiCbpEventSink {
   val values: util.List[String] = new util.ArrayList()
 }
