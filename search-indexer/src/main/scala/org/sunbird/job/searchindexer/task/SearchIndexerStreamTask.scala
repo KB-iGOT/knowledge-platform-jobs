@@ -40,6 +40,7 @@ class SearchIndexerStreamTask(config: SearchIndexerConfig, kafkaConnector: Flink
 
     compositeSearchStream.getSideOutput(config.failedEventOutTag).addSink(kafkaConnector.kafkaStringSink(config.kafkaErrorTopic))
     compositeSearchStream.getSideOutput(config.trainingPlanEventOutTag).addSink(kafkaConnector.kafkaStringSink(config.kafkaTrainingPlanTopic))
+    compositeSearchStream.getSideOutput(config.aiCbpEventOutTag).addSink(kafkaConnector.kafkaStringSink(config.kafkaAiCbpTopic))
     dialcodeExternalStream.getSideOutput(config.failedEventOutTag).addSink(kafkaConnector.kafkaStringSink(config.kafkaErrorTopic))
     dialcodeMetricStream.getSideOutput(config.failedEventOutTag).addSink(kafkaConnector.kafkaStringSink(config.kafkaErrorTopic))
     env.execute(config.jobName)

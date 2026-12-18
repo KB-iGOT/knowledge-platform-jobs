@@ -11,4 +11,8 @@ case class CompositeIndexer(graphId: String, objectType: String, identifier: Str
   def getVersionAsString(): String = config.schemaSupportVersionMap.getOrElse(objectType.toLowerCase(), "1.0").asInstanceOf[String]
   def getRestrictMetadataObjectTypes(): List[String] = config.restrictMetadataObjectTypes.asScala.toList
   def getIgnoredFields(): List[String] = config.ignoredFields
+  def getAiCbpPrimaryCategories(): List[String] = config.aiCbpPrimaryCategories
 }
+
+/** Kafka events produced while indexing one graph event. */
+case class CompositeSearchResult(trainingPlanEvents: List[String] = List(), aiCbpEvents: List[String] = List())
