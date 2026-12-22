@@ -101,7 +101,7 @@ class ActivityAggregatesFunctionV2(config: ActivityAggregateUpdaterConfigV2,
       if (JsonKeys.LEARNING_PATHWAY.equalsIgnoreCase(category)) {
         evaluateLearnerPathwayCompletion(event, courseMetadata, ctx)
       } else {
-        triggerCertificateIfRequired(event, courseMetadata, finalLangContentStatus(language), ctx)
+        triggerCertificateIfRequired(event, courseMetadata, finalLangContentStatus(language), category, ctx)
       }
       out.collect(event)
     } catch {
@@ -114,6 +114,7 @@ class ActivityAggregatesFunctionV2(config: ActivityAggregateUpdaterConfigV2,
   def triggerCertificateIfRequired( event: Event,
                                     courseMetadata: Map[String, AnyRef],
                                     langContentStatus: Map[String, Int],
+                                    courseCategory: String,
                                     ctx: KeyedProcessFunction[String, Event, Event]#Context
                                   ): Unit = {
 
@@ -151,7 +152,11 @@ class ActivityAggregatesFunctionV2(config: ActivityAggregateUpdaterConfigV2,
     }
 
     if (translatedLeafNodes.nonEmpty && completedCount == translatedLeafNodes.size) {
-      createIssueCertEvent(event.userId, event.courseId, event.batchId, event.language, ctx)(metrics)
+      if (config.certExcludedCourseCategories.exists(_.equalsIgnoreCase(courseCategory))) {
+        logger.info(s"Certificate not triggered for user: ${event.userId}, course: ${event.courseId}, batch: ${event.batchId} because courseCategory '$courseCategory' is excluded from certificate issue.")
+      } else {
+        createIssueCertEvent(event.userId, event.courseId, event.batchId, event.language, ctx)(metrics)
+      }
     } else {
       logger.info(s"Certificate not triggered. Completed: $completedCount / ${translatedLeafNodes.size}")
     }

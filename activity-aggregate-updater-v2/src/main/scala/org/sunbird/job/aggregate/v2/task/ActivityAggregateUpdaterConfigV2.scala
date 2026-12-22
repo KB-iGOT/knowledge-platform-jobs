@@ -154,4 +154,10 @@ class ActivityAggregateUpdaterConfigV2(override val config: Config) extends Base
       Set("Program", "Curated Program", "Blended Program")
 
   val courseCacheExpiry: Int = if (config.hasPath("activity.course.cache.expiry")) config.getInt("activity.course.cache.expiry") else 3600000
+
+  val certExcludedCourseCategories: Set[String] =
+    if (config.hasPath("activity.aggregate.cert.excluded.courseCategories"))
+      config.getStringList("activity.aggregate.cert.excluded.courseCategories").asScala.toSet
+    else
+      Set(caseStudy)
 }
