@@ -9,7 +9,7 @@ import org.sunbird.job.karmapoints.v2.config.KarmaPointsV2Config
 import org.sunbird.job.karmapoints.v2.domain.UnifiedEvent
 import org.sunbird.job.karmapoints.v2.exceptions.MissingPayloadException
 import org.sunbird.job.karmapoints.v2.storage.{CassandraUtil, RedisUtil}
-import org.sunbird.job.karmapoints.v2.utils.ExternalServiceClient
+import org.sunbird.job.karmapoints.v2.utils.{ExternalServiceClient, ScormMigrationKarmaGate}
 import org.sunbird.job.util.JSONUtil
 
 import java.time.format.DateTimeFormatter
@@ -30,6 +30,7 @@ class CourseCompletionHandler(config: KarmaPointsV2Config, cassandraUtil: Cassan
 
   private[this] val logger = LoggerFactory.getLogger(classOf[CourseCompletionHandler])
   private lazy val mapper: ObjectMapper = new ObjectMapper()
+  private val scormMigrationKarmaGate = new ScormMigrationKarmaGate(config, cassandraUtil)
 
   override protected def doHandle(event: UnifiedEvent)(implicit metrics: Metrics): Unit = {
     val userId = event.edataStringArrayFirst("userIds")
@@ -47,6 +48,8 @@ class CourseCompletionHandler(config: KarmaPointsV2Config, cassandraUtil: Cassan
     if ("issue-event-certificate".equalsIgnoreCase(action)) {
       return
     }
+
+    if (scormMigrationKarmaGate.shouldSkip(userId, courseId, event)) return
 
     var hierarchy = cassandraUtil.fetchContentHierarchy(courseId)
     if (hierarchy == null || hierarchy.isEmpty) {

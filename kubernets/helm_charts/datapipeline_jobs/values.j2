@@ -1641,6 +1641,7 @@ karma-points-processor-v2:
       user_karma_coin_wallet.table = "user_karma_coin_wallet"
       user_karma_coin_monthly_summary.table = "user_karma_coin_monthly_summary"
       user_karma_coin_transactions.table = "user_karma_coin_transactions"
+      scorm_migration_no_karma.table = "scorm_migration_no_karma"
     }
     service {
       cbplan.basePath = "{{ cb_ext_service_base_url }}"
@@ -1675,6 +1676,7 @@ karma-points-processor-v2:
       eventMonthlyQuota = 4
       eventEnableCapping = true
       surveySubmissionMonthlyQuota = 4
+      scormMigrationSkippedFilePath = "/opt/flink/log/scorm_migration_karma_skipped.csv"
       sankalpEventKarmaPoints = 100
       sankalpEventOperationType = "SANKALP_EVENT"
       sankalpEventContextType = "sankalp"
