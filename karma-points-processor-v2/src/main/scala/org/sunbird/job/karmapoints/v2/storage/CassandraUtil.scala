@@ -255,6 +255,16 @@ class CassandraUtil(config: KarmaPointsV2Config, cassandraUtil: JobsCoreCassandr
     cassandraUtil.find(query.toString)
   }
 
+  def isScormMigrationNoKarma(userId: String, courseId: String)(implicit metrics: Metrics): Boolean = guard("isScormMigrationNoKarma") {
+    val query: Select = QueryBuilder.select(config.DB_COLUMN_USERID)
+      .from(config.sunbird_courses_keyspace, config.scorm_migration_no_karma_table)
+    query.where(QueryBuilder.eq(config.DB_COLUMN_USERID, userId)).and(QueryBuilder.eq(config.DB_COLUMN_COURSE_ID, courseId))
+    query.setConsistencyLevel(ConsistencyLevel.LOCAL_QUORUM)
+    metrics.incCounter(config.dbReadCount)
+    val rows = cassandraUtil.findAllWithStatement(query)
+    rows != null && rows.size() > 0
+  }
+
   def fetchUserKpSummary(userId: String): util.List[Row] = guard("fetchUserKpSummary") {
     val query: Select = QueryBuilder.select().from(config.sunbird_keyspace, config.user_karma_summary_table)
     query.where(QueryBuilder.eq(config.DB_COLUMN_USERID, userId))
