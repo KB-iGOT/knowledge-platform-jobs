@@ -136,7 +136,10 @@ class ProgramContentConsumptionDeDupFunction(config: ProgramActivityAggregateUpd
       for (parentId <- parentCollections) {
         val row = userEnrolments.getOrElse(parentId, null)
         logger.info("Enrollment: " + row)
-        if (row != null) {
+        val parentPrimaryCategory: String = if (row != null) getParentPrimaryCategory(parentId)(metrics, config, httpUtil, contentCache) else ""
+        if (row != null && !isValidProgramParent(parentPrimaryCategory)) {
+          logger.info(s"Skipping parent $parentId with primaryCategory: $parentPrimaryCategory for userId: $userId courseId: $courseId - not a Program (e.g. Learning Pathway)")
+        } else if (row != null) {
           val contentConsumption = eventData.getOrElse(config.contents, new util.ArrayList[java.util.Map[String, AnyRef]]()).asInstanceOf[util.List[java.util.Map[String, AnyRef]]].asScala
           logger.info("contentConsumption: " + contentConsumption)
           val filteredContents = contentConsumption.filter(x => x.get("status") == 2).map(_.asScala.toMap).toList
@@ -165,6 +168,37 @@ class ProgramContentConsumptionDeDupFunction(config: ProgramActivityAggregateUpd
       logger.error("Not Valid Primary Category: " + primaryCategory + " parentCollections: " + parentCollections)
     }
     eventInfoMap
+  }
+
+  /**
+   * A course's parentCollections can contain non-Program collections such as Learning Pathways
+   * (primaryCategory "Course", courseCategory "Learning Pathway", no leafNodes). Those are handled
+   * by activity-aggregate-updater-v2 and must not be rolled up here. If the parent's metadata
+   * can't be read (blank primaryCategory), keep the old behaviour and let it through.
+   */
+  def isValidProgramParent(parentPrimaryCategory: String): Boolean = {
+    StringUtils.isBlank(parentPrimaryCategory) ||
+      config.validProgramPrimaryCategory.exists(_.equalsIgnoreCase(parentPrimaryCategory))
+  }
+
+  /** Reads the parent collection's primaryCategory from the course cache; returns "" if unavailable. */
+  def getParentPrimaryCategory(parentId: String)(
+    metrics: Metrics,
+    config: ProgramActivityAggregateUpdaterConfig,
+    httpUtil: HttpUtil,
+    contentCache: DataCache
+  ): String = {
+    try {
+      val parentObj: java.util.Map[String, AnyRef] = getCourseInfo(parentId)(metrics, config, contentCache, httpUtil)
+      val parentPrimaryCategory: String = Option(parentObj).flatMap(p => Option(p.get(config.primaryCategory))).map(_.toString).getOrElse("")
+      if (StringUtils.isBlank(parentPrimaryCategory))
+        logger.warn(s"getParentPrimaryCategory: primaryCategory not available for parent $parentId, processing as before")
+      parentPrimaryCategory
+    } catch {
+      case ex: Exception =>
+        logger.error(s"getParentPrimaryCategory: failed to read parent $parentId, processing as before", ex)
+        ""
+    }
   }
 
   def getEnrolment(userId: String, courseId: String)(implicit metrics: Metrics) = {
