@@ -37,7 +37,6 @@ class KarmaPointsV2Config(override val config: Config) extends BaseJobConfig(con
   val course_batch_table: String = config.getString("cassandra.course_batch.table")
   // user/course pairs (sunbird_courses keyspace) that must not get course-completion karma points
   val scorm_migration_no_karma_table: String = config.getString("cassandra.scorm_migration_no_karma.table")
-  val scormMigrationSkippedFilePath: String = config.getString("karmapoints.scormMigrationSkippedFilePath")
 
   val user_karma_coin_lookup_table: String = config.getString("cassandra.user_karma_coin_lookup.table")
 

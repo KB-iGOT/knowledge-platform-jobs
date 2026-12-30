@@ -1,6 +1,6 @@
 package org.sunbird.job.karmapoints.v2
 
-import com.typesafe.config.{ConfigFactory, ConfigValueFactory}
+import com.typesafe.config.ConfigFactory
 import org.mockito.ArgumentMatchers.{any, anyInt, anyLong, anyString}
 import org.mockito.Mockito._
 import org.scalatest.{BeforeAndAfterEach, FlatSpec, Matchers}
@@ -12,13 +12,10 @@ import org.sunbird.job.karmapoints.v2.storage.{CassandraUtil, RedisUtil}
 import org.sunbird.job.karmapoints.v2.utils.ExternalServiceClient
 import org.sunbird.job.util.JSONUtil
 
-import java.nio.file.{Files, Path}
 import java.util
-import scala.collection.JavaConverters._
 
 class ScormMigrationKarmaGateSpec extends FlatSpec with Matchers with BeforeAndAfterEach {
 
-  private var file: Path = _
   private var config: KarmaPointsV2Config = _
   private var cassandra: CassandraUtil = _
   private var redis: RedisUtil = _
@@ -26,8 +23,7 @@ class ScormMigrationKarmaGateSpec extends FlatSpec with Matchers with BeforeAndA
   private implicit var metrics: Metrics = _
 
   override def beforeEach(): Unit = {
-    file = Files.createTempDirectory("scorm-gate").resolve("logs").resolve("skipped.csv")
-    useFile(file)
+    config = new KarmaPointsV2Config(ConfigFactory.load("Karma-points-processorV2.conf"))
     cassandra = mock(classOf[CassandraUtil])
     redis = mock(classOf[RedisUtil])
     external = mock(classOf[ExternalServiceClient])
@@ -40,10 +36,6 @@ class ScormMigrationKarmaGateSpec extends FlatSpec with Matchers with BeforeAndA
     when(external.acbpExpiryForCourse(anyString(), any())(any())).thenReturn("")
     when(external.isCourseOnACBPPlan(anyString(), any())(any())).thenReturn(true)
   }
-
-  private def useFile(path: Path): Unit =
-    config = new KarmaPointsV2Config(ConfigFactory.load("Karma-points-processorV2.conf")
-      .withValue("karmapoints.scormMigrationSkippedFilePath", ConfigValueFactory.fromAnyRef(path.toString)))
 
   private def event(json: String) = new UnifiedEvent(JSONUtil.deserialize[util.Map[String, Any]](json), 0, 0L)
 
@@ -60,41 +52,30 @@ class ScormMigrationKarmaGateSpec extends FlatSpec with Matchers with BeforeAndA
   private def verifyAwards(count: Int): Unit =
     verify(cassandra, times(count)).insertKarmaPoints(anyString(), anyString(), anyString(), anyString(), anyInt(), anyString(), anyLong())(any())
 
-  "course completion" should "skip a listed pair and append it to the file" in {
+  "course completion" should "skip a listed pair" in {
     blocked(true)
     complete()
-    complete()
     verifyAwards(0)
-    verify(cassandra, times(2)).isScormMigrationNoKarma("u1", "do_1")(metrics)
-    Files.readAllLines(file).asScala shouldBe Seq("userid,courseid,event_time",
-      "u1,do_1,2023-11-14T22:13:20Z", "u1,do_1,2023-11-14T22:13:20Z")
+    verify(cassandra).isScormMigrationNoKarma("u1", "do_1")(metrics)
+    verify(metrics).incCounter(config.skippedEventCount)
   }
 
   it should "award a pair that is not listed" in {
     blocked(false)
     complete()
     verifyAwards(1)
-    Files.exists(file) shouldBe false
   }
 
-  it should "still skip without failing when the file cannot be written" in {
-    useFile(Files.createTempDirectory("scorm-gate"))
-    blocked(true)
-    complete()
-    verifyAwards(0)
-  }
-
-  it should "leave a missing event time blank" in {
+  it should "skip a listed pair when the event has no ets" in {
     blocked(true)
     new CourseCompletionHandler(config, cassandra, redis, external).handle(event(
       """{"eventType":"COURSE_COMPLETION","edata":{"userIds":["u1"],"courseId":"do_1"}}"""))
-    Files.readAllLines(file).asScala.last shouldBe "u1,do_1,"
+    verifyAwards(0)
   }
 
   "ACBP claim" should "still award a listed pair" in {
     blocked(true)
     new ACBPClaimHandler(config, cassandra, redis, external).handle(claim)
     verifyAwards(1)
-    Files.exists(file) shouldBe false
   }
 }
